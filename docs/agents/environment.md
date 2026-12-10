@@ -35,7 +35,7 @@ Use unique last segments (`feat/map` and `fix/map` would collide).
 - `delegate_task` in oneshot mode **blocks the coordinator** until done. For parallel work use `spawn_codex` with `oneShot: true` for each task, then `wait_for` / `read_multiple`.
 - The n8n MCP server is misconfigured (ENDPOINT_NOT_FOUND). Ignore it; it's not needed.
 - No `timeout` command on macOS; don't use it in scripts.
-- **SSH push to GitHub fails from agent shells.** This repo's `origin` uses HTTPS (`https://github.com/ferodrigop/drAIve.git`) with `credential.helper = !gh auth git-credential` set in the repo's git config. Keep it that way.
+- **SSH push to GitHub fails from agent shells.** This repo's `origin` uses HTTPS (`https://github.com/ferodrigop/drAIve.git`) and repo-level credential helpers set to `""` then `!gh auth git-credential`. The empty entry is required: without it the global macOS Keychain helper answers first with a different GitHub account and the push gets 403. Keep it that way; set the same in any fresh clone.
 
 ## This project
 - Repo: https://github.com/ferodrigop/drAIve (public). Main checkout: `~/Progra/Projects/builderday/drAIve`. Worktrees: `~/Progra/Projects/builderday/drAIve-<slug>`.
