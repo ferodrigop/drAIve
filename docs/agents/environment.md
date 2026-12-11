@@ -39,3 +39,6 @@ Use unique last segments (`feat/map` and `fix/map` would collide).
 
 ## This project
 - Repo: https://github.com/ferodrigop/drAIve (public). Main checkout: `~/Progra/Projects/builderday/drAIve`. Worktrees: `~/Progra/Projects/builderday/drAIve-<slug>`.
+- **Codex builders could NOT commit in worktrees during the event**: the sandbox blocks writes to `<repo>/.git/worktrees/*/index.lock` (outside the worktree). The coordinator committed their work in logical pieces. Fix for next time (needs the owner's approval since it widens Codex's sandbox): add `-c 'sandbox_workspace_write.writable_roots=["<repo>/.git"]'` to the Codex args in `~/.forge/settings.json`. (The earlier "commit works" test ran in /tmp, which is writable by default, so it missed this.)
+- **Vercel Hobby team blocks deploys whose commit author's GitHub isn't linked to the Vercel account.** Fixed by linking GitHub `ferodrigop` in Vercel → Account → Authentication.
+- **Pre-seed worktrees** (`git worktree add`, `cp -c -R node_modules`, copy `.env.local`) and spawn Codex with `cwd` = that path: skips npm installs (Codex can't write `~/.npm` either).
