@@ -140,8 +140,11 @@ function pathInfo(position: [number, number, number], route: Route) : PathInfo {
   return { nearest, target, distanceToCorner, nextCornerStart, nextCornerEnd };
 }
 
-const STOP_LINE = { x: 7, z: 0 };
+// The sign/light meshes sit beside the road. The autopilot travels east in
+// the south lane at z=-1.5, so project the crossing points onto that lane.
+const STOP_LINE = { x: 7, z: -1.5 };
 const STOP_SIGN = { x: 7, z: -3 };
+const TRAFFIC_LIGHT_LINE = { x: 0, z: -1.5 };
 const TRAFFIC_LIGHT = { x: 0, z: -3.6 };
 type FeatureProjection = { forward: number; lateral: number; distance: number };
 
@@ -196,11 +199,12 @@ function driveScenario(
   const steer = clamp(1.65 * angleError, -1, 1);
   const upcoming = sim.segment.upcoming;
   const stop = featureAhead(sim.position, sim.heading, STOP_LINE, STOP_SIGN);
-  const light = featureAhead(sim.position, sim.heading, TRAFFIC_LIGHT, TRAFFIC_LIGHT);
+  const light = featureAhead(sim.position, sim.heading, TRAFFIC_LIGHT_LINE, TRAFFIC_LIGHT);
   const nearStop = stop !== null && stop.distance <= 24;
   const nearLight = light !== null && light.distance <= 24;
   const redOrYellow = sim.lightState === "red" || sim.lightState === "yellow";
-  const activeLight = light ?? (runtime.lightWaiting && redOrYellow ? projectFeature(sim.position, sim.heading, TRAFFIC_LIGHT) : null);
+  const activeStop = stop ?? (runtime.stopTriggered && !runtime.stopCompleted ? projectFeature(sim.position, sim.heading, STOP_LINE) : null);
+  const activeLight = light ?? (runtime.lightWaiting && redOrYellow ? projectFeature(sim.position, sim.heading, TRAFFIC_LIGHT_LINE) : null);
   const corner = Boolean(route.waypoints[info.nearest].corner || route.waypoints[info.target].corner || upcoming === "turn_left" || upcoming === "turn_right");
   const rightTurnSoon = !runtime.rightCornerPassed && (upcoming === "turn_right" && sim.distanceToNext <= 30 || info.distanceToCorner <= 30);
   let targetSpeed = corner ? 15 : 25;
@@ -208,11 +212,11 @@ function driveScenario(
 
   if (scenarioId === "right-turn") signal = rightTurnSoon && info.distanceToCorner > 1.5 ? "right" : "off";
 
-  if (scenarioId === "stop-sign" && nearStop && !runtime.stopCompleted) {
+  if (scenarioId === "stop-sign" && (nearStop || runtime.stopTriggered) && !runtime.stopCompleted) {
     runtime.stopTriggered = true;
-    const distanceBeforeLine = Math.max(0, stop!.forward - 2);
+    const distanceBeforeLine = Math.max(0, activeStop!.forward - 2);
     targetSpeed = Math.min(targetSpeed, distanceBeforeLine * 2.5);
-    if (sim.speedKmh <= 1 && stop!.forward <= 2.5) {
+    if (sim.speedKmh <= 1 && activeStop!.forward <= 2.5) {
       runtime.stopWaitingSince ??= now;
       targetSpeed = 0;
       if (now - runtime.stopWaitingSince >= 2000) runtime.stopCompleted = true;
@@ -235,13 +239,14 @@ function driveScenario(
   }
   if (scenarioId === "traffic-light" && runtime.lightTriggered && sim.lightState === "green") {
     runtime.lightWaiting = false;
-    const passed = projectFeature(sim.position, sim.heading, TRAFFIC_LIGHT);
+    const passed = projectFeature(sim.position, sim.heading, TRAFFIC_LIGHT_LINE);
     if (passed.forward < -2 && Math.abs(passed.lateral) < 8) runtime.lightCompleted = true;
   }
 
   const speedError = targetSpeed - sim.speedKmh;
-  const throttle = clamp(speedError / 12, 0, 1);
-  const brake = clamp(-speedError / 10, 0, 1);
+  const holdingStop = (!runtime.stopCompleted && runtime.stopWaitingSince !== null) || (runtime.lightWaiting && sim.speedKmh <= 1 && activeLight !== null && activeLight.forward <= 2.5);
+  const throttle = holdingStop ? 0 : clamp(speedError / 12, 0, 1);
+  const brake = holdingStop ? 0 : clamp(-speedError / 10, 0, 1);
   return { controls: { throttle, brake, steer }, signal };
 }
 
