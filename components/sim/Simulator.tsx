@@ -11,6 +11,9 @@ import { CarModel } from "./CarModel";
 
 const cameras: CameraMode[] = ["chase", "driver", "top", "orbit"];
 const cameraLabel: Record<CameraMode, string> = { chase: "Persecución", driver: "Conductor", top: "Mapa", orbit: "Libre" };
+const START_POSITION = new THREE.Vector3(-8, 0.34, 13.5);
+const START_HEADING = -Math.PI / 2;
+const WHEEL_BASE = 2.6;
 
 function nextCamera(current: CameraMode) { return cameras[(cameras.indexOf(current) + 1) % cameras.length]; }
 
@@ -53,12 +56,30 @@ function World() {
   </>;
 }
 
+function laneOffsetFromNearestStraight(position: THREE.Vector3, heading: number) {
+  const directionX = Math.sin(heading);
+  const directionZ = Math.cos(heading);
+  const straights = [
+    { centerDistance: Math.abs(position.z - 15), laneOffset: Math.abs(position.z - (15 + (directionX >= 0 ? 1.5 : -1.5))) },
+    { centerDistance: Math.abs(position.z + 15), laneOffset: Math.abs(position.z - (-15 + (directionX >= 0 ? -1.5 : 1.5))) },
+    { centerDistance: Math.abs(position.x - 18), laneOffset: Math.abs(position.x - (18 + (directionZ <= 0 ? 1.5 : -1.5))) },
+    { centerDistance: Math.abs(position.x + 18), laneOffset: Math.abs(position.x - (-18 + (directionZ <= 0 ? -1.5 : 1.5))) },
+  ];
+  return straights.reduce((best, straight) => straight.centerDistance < best.centerDistance ? straight : best).laneOffset;
+}
+
+function distanceToNextCorner(position: THREE.Vector3, heading: number) {
+  const onHorizontal = Math.abs(Math.abs(position.z) - 15) <= Math.abs(Math.abs(position.x) - 18);
+  if (onHorizontal) return Math.abs((Math.sin(heading) < 0 ? -18 : 18) - position.x);
+  return Math.abs((Math.cos(heading) < 0 ? -15 : 15) - position.z);
+}
+
 function Car() {
   const car = useRef<THREE.Group>(null);
   const velocity = useRef(0);
-  const heading = useRef(0);
+  const heading = useRef(START_HEADING);
   const easedSteer = useRef(0);
-  const position = useRef(new THREE.Vector3(-8, 0.34, 13));
+  const position = useRef(START_POSITION.clone());
   const [flashing, setFlashing] = useState(true);
   const lastEvent = useRef<Record<string, number>>({});
   const set = useSim((state) => state.set);
@@ -71,28 +92,33 @@ function Car() {
     const timer = window.setInterval(() => setFlashing((value) => !value), 420);
     return () => window.clearInterval(timer);
   }, []);
+  useEffect(() => {
+    set({ position: [START_POSITION.x, START_POSITION.y, START_POSITION.z], heading: START_HEADING, laneOffset: 0, running: true });
+  }, [set]);
   useFrame((_, delta) => {
-    const steerRate = controls.steer === 0 ? 2.4 : 7.5;
+    const steerRate = 1 / 0.15;
     easedSteer.current = THREE.MathUtils.damp(easedSteer.current, controls.steer, steerRate, delta);
     velocity.current += controls.throttle * 12 * delta - controls.brake * 29 * delta;
     velocity.current *= Math.pow(0.982, delta * 60);
     velocity.current = THREE.MathUtils.clamp(velocity.current, -3.5, 18);
-    const speedSteeringFactor = THREE.MathUtils.clamp(1 - Math.abs(velocity.current) / 32, 0.58, 1);
-    heading.current += easedSteer.current * velocity.current * 0.06 * speedSteeringFactor * delta;
+    const speedKmh = Math.abs(velocity.current) * 3.6;
+    const maxSteerAngle = THREE.MathUtils.lerp(0.55, 0.25, THREE.MathUtils.clamp((speedKmh - 60) / 20, 0, 1));
+    const steerAngle = easedSteer.current * maxSteerAngle;
+    if (Math.abs(velocity.current) > 0.05) heading.current += velocity.current / WHEEL_BASE * Math.tan(steerAngle) * delta;
     position.current.x += Math.sin(heading.current) * velocity.current * delta;
     position.current.z += Math.cos(heading.current) * velocity.current * delta;
     car.current?.position.copy(position.current);
     if (car.current) car.current.rotation.y = heading.current;
-    const speedKmh = Math.round(Math.abs(velocity.current) * 4.2);
-    const laneOffset = Math.min(Math.abs(position.current.x % 18), Math.abs(position.current.z % 15));
+    const displayedSpeedKmh = Math.round(speedKmh);
+    const laneOffset = laneOffsetFromNearestStraight(position.current, heading.current);
     const segment = Math.abs(position.current.z) > 9 ? { id: "boulevard", minKmh: 20, maxKmh: 40, upcoming: "turn_right" as const } : { id: "avenida", minKmh: 20, maxKmh: 60, upcoming: "light" as const };
     const now = performance.now();
     const emit = (name: string, event: Parameters<typeof pushEvent>[0]) => { if ((lastEvent.current[name] ?? 0) + 3000 < now) { lastEvent.current[name] = now; pushEvent(event); } };
-    if (speedKmh > segment.maxKmh + 2) emit("speed", { type: "speeding", speedKmh, limitKmh: segment.maxKmh, at: now });
-    if (speedKmh > 5 && speedKmh < segment.minKmh) emit("slow", { type: "too_slow", speedKmh, minKmh: segment.minKmh, at: now });
+    if (displayedSpeedKmh > segment.maxKmh + 2) emit("speed", { type: "speeding", speedKmh: displayedSpeedKmh, limitKmh: segment.maxKmh, at: now });
+    if (displayedSpeedKmh > 5 && displayedSpeedKmh < segment.minKmh) emit("slow", { type: "too_slow", speedKmh: displayedSpeedKmh, minKmh: segment.minKmh, at: now });
     if (laneOffset > 1.5) emit("lane", { type: "lane_departure", at: now });
-    if (Math.abs(position.current.x) < 1.2 && Math.abs(position.current.z) < 1.2 && speedKmh < 2) emit("stop", { type: "stop_sign", stopped: true, at: now });
-    set({ speedKmh, position: [position.current.x, position.current.y, position.current.z], heading: heading.current, laneOffset, segment, distanceToNext: Math.round(Math.max(0, 15 - Math.min(15, Math.abs(position.current.z)))), running: true });
+    if (Math.abs(position.current.x) < 1.2 && Math.abs(position.current.z) < 1.2 && displayedSpeedKmh < 2) emit("stop", { type: "stop_sign", stopped: true, at: now });
+    set({ speedKmh: displayedSpeedKmh, position: [position.current.x, position.current.y, position.current.z], heading: heading.current, laneOffset, segment, distanceToNext: Math.round(distanceToNextCorner(position.current, heading.current)), running: true });
   });
   return <group ref={car}><CarModel speed={velocity} steer={easedSteer} brake={controls.brake} signal={signal} flashing={flashing} driverView={camera === "driver"} /></group>;
 }
@@ -101,15 +127,24 @@ function CameraRig() {
   const camera = useSim((state) => state.camera);
   const position = useSim((state) => state.position);
   const heading = useSim((state) => state.heading);
+  const initialized = useRef(false);
   useFrame((state, delta) => {
     if (camera === "orbit") return;
-    const car = new THREE.Vector3(...position);
-    const back = new THREE.Vector3(-Math.sin(heading), 0, -Math.cos(heading));
-    const driverSeat = new THREE.Vector3(-0.48, 1.25, -0.35).applyAxisAngle(new THREE.Vector3(0, 1, 0), heading);
-    const driverLookAhead = new THREE.Vector3(0, 1.1, 10).applyAxisAngle(new THREE.Vector3(0, 1, 0), heading);
+    const initialChase = !initialized.current && camera === "chase";
+    const car = initialChase ? START_POSITION.clone() : new THREE.Vector3(...position);
+    const carHeading = initialChase ? START_HEADING : heading;
+    const back = new THREE.Vector3(-Math.sin(carHeading), 0, -Math.cos(carHeading));
+    const driverSeat = new THREE.Vector3(-0.48, 1.25, -0.35).applyAxisAngle(new THREE.Vector3(0, 1, 0), carHeading);
+    const driverLookAhead = new THREE.Vector3(0, 1.1, 10).applyAxisAngle(new THREE.Vector3(0, 1, 0), carHeading);
     const target = camera === "driver" ? car.clone().add(driverSeat) : camera === "top" ? car.clone().add(new THREE.Vector3(0, 31, 0)) : car.clone().add(back.multiplyScalar(8)).add(new THREE.Vector3(0, 4.7, 0));
+    if (initialChase) {
+      state.camera.position.copy(target);
+      state.camera.lookAt(car.clone().add(new THREE.Vector3(Math.sin(carHeading) * 4, 0.6, Math.cos(carHeading) * 4)));
+      initialized.current = true;
+      return;
+    }
     state.camera.position.lerp(target, 1 - Math.pow(0.00005, delta));
-    state.camera.lookAt(camera === "driver" ? car.clone().add(driverLookAhead) : camera === "top" ? car : car.clone().add(new THREE.Vector3(Math.sin(heading) * 4, 0.6, Math.cos(heading) * 4)));
+    state.camera.lookAt(camera === "driver" ? car.clone().add(driverLookAhead) : camera === "top" ? car : car.clone().add(new THREE.Vector3(Math.sin(carHeading) * 4, 0.6, Math.cos(carHeading) * 4)));
   });
   return <OrbitControls enabled={camera === "orbit"} enablePan enableZoom maxDistance={70} />;
 }
@@ -145,5 +180,5 @@ function InputAndHud() {
 }
 
 export function Simulator() {
-  return <div style={{ position: "absolute", inset: 0 }}><Canvas shadows camera={{ position: [-8, 5, 4], fov: 58, near: 0.05 }}><World /><WorldDetails /><GhostCars /><Car /><CameraRig /></Canvas><div style={{ position: "absolute", right: 12, top: 104, zIndex: 5 }}><GhostCount /></div><InputAndHud /></div>;
+  return <div style={{ position: "absolute", inset: 0 }}><Canvas shadows camera={{ position: [0, 5, 13.5], fov: 58, near: 0.05 }}><World /><WorldDetails /><GhostCars /><Car /><CameraRig /></Canvas><div style={{ position: "absolute", right: 12, top: 104, zIndex: 5 }}><GhostCount /></div><InputAndHud /></div>;
 }

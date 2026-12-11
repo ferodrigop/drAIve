@@ -17,12 +17,13 @@ type CarModelProps = {
 const glass = "#8ed8ed";
 const darkGlass = "#18364d";
 
-function Wheel({ position, speed, steering }: { position: [number, number, number]; speed: React.MutableRefObject<number>; steering: boolean }) {
+function Wheel({ position, speed, steer, steering }: { position: [number, number, number]; speed: React.MutableRefObject<number>; steer: React.MutableRefObject<number>; steering: boolean }) {
   const wheel = useRef<THREE.Group>(null);
   useFrame((_, delta) => {
     if (!wheel.current) return;
     wheel.current.rotation.x -= speed.current * delta * 2.4;
-    if (steering) wheel.current.rotation.y = THREE.MathUtils.damp(wheel.current.rotation.y, 0, 7, delta);
+    const steeringYaw = steering ? steer.current * THREE.MathUtils.degToRad(30) : 0;
+    wheel.current.rotation.y = THREE.MathUtils.damp(wheel.current.rotation.y, steeringYaw, 12, delta);
   });
   return <group ref={wheel} position={position}>
     <mesh rotation={[0, 0, Math.PI / 2]} castShadow><cylinderGeometry args={[0.29, 0.29, 0.2, 12]} /><meshStandardMaterial color="#111827" roughness={0.75} /></mesh>
@@ -34,7 +35,7 @@ function Wheel({ position, speed, steering }: { position: [number, number, numbe
 function Interior({ steer }: { steer: React.MutableRefObject<number> }) {
   const steeringWheel = useRef<THREE.Group>(null);
   useFrame((_, delta) => {
-    if (steeringWheel.current) steeringWheel.current.rotation.z = THREE.MathUtils.damp(steeringWheel.current.rotation.z, steer.current * 0.58, 9, delta);
+    if (steeringWheel.current) steeringWheel.current.rotation.z = THREE.MathUtils.damp(steeringWheel.current.rotation.z, steer.current * 1.6, 12, delta);
   });
   return <group>
     <mesh position={[0, 0.65, 0.18]}><boxGeometry args={[1.22, 0.16, 0.56]} /><meshStandardMaterial color="#101827" roughness={0.82} /></mesh>
@@ -80,8 +81,8 @@ export function CarModel({ speed, steer, brake, signal, flashing, driverView }: 
     <mesh position={[-0.79, 0.46, 1.39]}><boxGeometry args={[0.13, 0.11, 0.07]} /><meshStandardMaterial color={signal === "left" ? blink : "#3b3210"} emissive={signal === "left" ? blink : "#3b3210"} emissiveIntensity={3} /></mesh>
     <mesh position={[0.79, 0.46, 1.39]}><boxGeometry args={[0.13, 0.11, 0.07]} /><meshStandardMaterial color={signal === "right" ? blink : "#3b3210"} emissive={signal === "right" ? blink : "#3b3210"} emissiveIntensity={3} /></mesh>
     </group>
-    <Wheel position={[-0.82, 0.3, 0.88]} speed={speed} steering /><Wheel position={[0.82, 0.3, 0.88]} speed={speed} steering />
-    <Wheel position={[-0.82, 0.3, -0.88]} speed={speed} steering={false} /><Wheel position={[0.82, 0.3, -0.88]} speed={speed} steering={false} />
+    <Wheel position={[-0.82, 0.3, 0.88]} speed={speed} steer={steer} steering /><Wheel position={[0.82, 0.3, 0.88]} speed={speed} steer={steer} steering />
+    <Wheel position={[-0.82, 0.3, -0.88]} speed={speed} steer={steer} steering={false} /><Wheel position={[0.82, 0.3, -0.88]} speed={speed} steer={steer} steering={false} />
     <Interior steer={steer} />
   </group>;
 }
