@@ -11,6 +11,7 @@ type CarModelProps = {
   brake: number;
   signal: Signal;
   flashing: boolean;
+  driverView: boolean;
 };
 
 const glass = "#8ed8ed";
@@ -57,10 +58,11 @@ function Interior({ steer }: { steer: React.MutableRefObject<number> }) {
   </group>;
 }
 
-export function CarModel({ speed, steer, brake, signal, flashing }: CarModelProps) {
+export function CarModel({ speed, steer, brake, signal, flashing, driverView }: CarModelProps) {
   const blink = signal !== "off" && flashing ? "#ffd447" : "#3b3210";
   const brakeLight = brake > 0 ? "#ff1838" : "#5c101a";
   return <group>
+    <group visible={!driverView}>
     <mesh castShadow position={[0, 0.38, 0]}><boxGeometry args={[1.64, 0.42, 2.75]} /><meshStandardMaterial color="#246fce" metalness={0.38} roughness={0.3} /></mesh>
     <mesh castShadow position={[0, 0.61, 0.88]} rotation={[-0.04, 0, 0]}><boxGeometry args={[1.53, 0.18, 0.62]} /><meshStandardMaterial color="#1d61b7" metalness={0.35} roughness={0.28} /></mesh>
     <mesh castShadow position={[0, 0.61, -0.88]} rotation={[0.04, 0, 0]}><boxGeometry args={[1.53, 0.18, 0.56]} /><meshStandardMaterial color="#1d61b7" metalness={0.35} roughness={0.28} /></mesh>
@@ -78,6 +80,7 @@ export function CarModel({ speed, steer, brake, signal, flashing }: CarModelProp
     </group>)}
     <mesh position={[-0.79, 0.46, 1.39]}><boxGeometry args={[0.13, 0.11, 0.07]} /><meshStandardMaterial color={signal === "left" ? blink : "#3b3210"} emissive={signal === "left" ? blink : "#3b3210"} emissiveIntensity={3} /></mesh>
     <mesh position={[0.79, 0.46, 1.39]}><boxGeometry args={[0.13, 0.11, 0.07]} /><meshStandardMaterial color={signal === "right" ? blink : "#3b3210"} emissive={signal === "right" ? blink : "#3b3210"} emissiveIntensity={3} /></mesh>
+    </group>
     <Wheel position={[-0.82, 0.3, 0.88]} speed={speed} steering /><Wheel position={[0.82, 0.3, 0.88]} speed={speed} steering />
     <Wheel position={[-0.82, 0.3, -0.88]} speed={speed} steering={false} /><Wheel position={[0.82, 0.3, -0.88]} speed={speed} steering={false} />
     <Interior steer={steer} />
