@@ -191,12 +191,26 @@ function DetailsGroup({ children }: { children: ReactNode }) {
 }
 
 export function WorldDetails() {
+  const roadHalfWidth = 4;
+  const sidewalkOffset = roadHalfWidth + 1.2;
   const sidewalks = [
-    ["horizontal", [0, 0, -5.2], 42], ["horizontal", [0, 0, 5.2], 42],
-    ["horizontal", [0, 0, -20.2], 42], ["horizontal", [0, 0, 20.2], 42],
-    ["vertical", [-5.2, 0, 0], 38], ["vertical", [5.2, 0, 0], 38],
-    ["vertical", [-23.2, 0, 0], 38], ["vertical", [23.2, 0, 0], 38],
+    // Center roads: stop before every crossing road.
+    ["horizontal", [0, 0, -sidewalkOffset], 9.4, -9.3], ["horizontal", [0, 0, -sidewalkOffset], 9.4, 9.3],
+    ["horizontal", [0, 0, sidewalkOffset], 9.4, -9.3], ["horizontal", [0, 0, sidewalkOffset], 9.4, 9.3],
+    ["vertical", [-sidewalkOffset, 0, 0], 5.8, -7.5], ["vertical", [-sidewalkOffset, 0, 0], 5.8, 7.5],
+    ["vertical", [sidewalkOffset, 0, 0], 5.8, -7.5], ["vertical", [sidewalkOffset, 0, 0], 5.8, 7.5],
+    // Inner loop edges: leave gaps at the center crossing and the corners.
+    ["horizontal", [0, 0, -15 + sidewalkOffset], 9.4, -9.3], ["horizontal", [0, 0, -15 + sidewalkOffset], 9.4, 9.3],
+    ["horizontal", [0, 0, 15 - sidewalkOffset], 9.4, -9.3], ["horizontal", [0, 0, 15 - sidewalkOffset], 9.4, 9.3],
+    ["vertical", [-18 + sidewalkOffset, 0, 0], 5.8, -7.5], ["vertical", [-18 + sidewalkOffset, 0, 0], 5.8, 7.5],
+    ["vertical", [18 - sidewalkOffset, 0, 0], 5.8, -7.5], ["vertical", [18 - sidewalkOffset, 0, 0], 5.8, 7.5],
+    // Outer loop edges remain clear of the perpendicular roads.
+    ["horizontal", [0, 0, -15 - sidewalkOffset], 42, 0], ["horizontal", [0, 0, 15 + sidewalkOffset], 42, 0],
+    ["vertical", [-18 - sidewalkOffset, 0, 0], 38, 0], ["vertical", [18 + sidewalkOffset, 0, 0], 38, 0],
   ] as const;
+  const cornerSidewalks: Vec3[] = [
+    [-22.1, 0, -20.2], [-22.1, 0, 20.2], [22.1, 0, -20.2], [22.1, 0, 20.2],
+  ];
   const buildings = [
     { position: [-29, 0, -24] as Vec3, width: 5.8, depth: 4.8, height: 4.2 },
     { position: [-29, 0, 24] as Vec3, width: 5.8, depth: 5.3, height: 5.2 },
@@ -206,21 +220,34 @@ export function WorldDetails() {
     { position: [12, 0, 24] as Vec3, width: 5.8, depth: 4.5, height: 4.5 },
   ];
   const roundTrees: Array<[Vec3, number]> = [
-    [[-11, 0, -20], 0.82], [[-5, 0, -21], 0.72], [[11, 0, -20], 0.9], [[6, 0, 20], 0.8],
-    [[15, 0, 20], 0.72], [[-12, 0, 20], 0.86], [[-27, 0, -12], 0.85], [[27, 0, 12], 0.9],
+    [[-5, 0, -23], 0.72], [[8, 0, -23], 0.9], [[-5, 0, 23], 0.8], [[17, 0, 23], 0.72],
+    [[-17, 0, 23], 0.86], [[-27, 0, -12], 0.85], [[27, 0, 12], 0.9],
   ];
   const palms: Array<[Vec3, number]> = [
     [[-34, 0, -9], 0.9], [[34, 0, 9], 1], [[-34, 0, 10], 0.78], [[34, 0, -10], 0.82],
   ];
   const lamps: Array<[Vec3, number]> = [
-    [[-5.4, 0, -10], 0], [[5.4, 0, 10], Math.PI], [[-5.4, 0, 10], 0], [[5.4, 0, -10], Math.PI],
-    [[-10, 0, -5.4], Math.PI / 2], [[10, 0, 5.4], -Math.PI / 2], [[-26, 0, -20.9], 0], [[26, 0, 20.9], Math.PI],
+    [[-10, 0, -10.6], 0], [[10, 0, -10.6], 0], [[-10, 0, 10.6], Math.PI], [[10, 0, 10.6], Math.PI],
+    [[-13.6, 0, -8], Math.PI / 2], [[-13.6, 0, 8], Math.PI / 2], [[13.6, 0, -8], -Math.PI / 2], [[13.6, 0, 8], -Math.PI / 2],
+    [[-14, 0, -21.2], 0], [[0, 0, -21.2], 0], [[14, 0, -21.2], 0],
+    [[-14, 0, 21.2], Math.PI], [[0, 0, 21.2], Math.PI], [[14, 0, 21.2], Math.PI],
+    [[-24.2, 0, -12], Math.PI / 2], [[-24.2, 0, 0], Math.PI / 2], [[-24.2, 0, 12], Math.PI / 2],
+    [[24.2, 0, -12], -Math.PI / 2], [[24.2, 0, 0], -Math.PI / 2], [[24.2, 0, 12], -Math.PI / 2],
   ];
 
   return (
     <DetailsGroup>
       <fog attach="fog" args={["#b9e8ff", 42, 96]} />
-      {sidewalks.map(([orientation, position, length], index) => <Sidewalk key={index} orientation={orientation} position={position} length={length} />)}
+      {sidewalks.map(([orientation, basePosition, length, center], index) => {
+        const position: Vec3 = orientation === "horizontal" ? [center, basePosition[1], basePosition[2]] : [basePosition[0], basePosition[1], center];
+        return <Sidewalk key={index} orientation={orientation} position={position} length={length} />;
+      })}
+      {cornerSidewalks.map((position, index) => (
+        <mesh key={`corner-sidewalk-${index}`} receiveShadow position={[position[0], 0.08, position[2]]}>
+          <boxGeometry args={[2.2, 0.16, 2.2]} />
+          <meshStandardMaterial color="#d6c8aa" />
+        </mesh>
+      ))}
       <Crosswalk />
       {buildings.map((building, index) => (
         <Building key={index} {...building} color={pastelFacades[index % pastelFacades.length]} roofColor={roofColors[index % roofColors.length]} />
