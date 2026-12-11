@@ -1,4 +1,8 @@
+"use client";
+
 import type { ReactNode } from "react";
+import { useSim } from "@/lib/sim/state";
+import { RoadMarkings } from "@/components/world/RoadMarkings";
 
 type Vec3 = readonly [number, number, number];
 
@@ -23,7 +27,7 @@ function Sidewalk({ orientation, position, length }: { orientation: "horizontal"
   );
 }
 
-function Building({ position, width, depth, height, color, roofColor }: { position: Vec3; width: number; depth: number; height: number; color: string; roofColor: string }) {
+function Building({ position, width, depth, height, color, roofColor, night }: { position: Vec3; width: number; depth: number; height: number; color: string; roofColor: string; night: boolean }) {
   const windows = [-0.32, 0.32];
   return (
     <group position={position}>
@@ -38,13 +42,13 @@ function Building({ position, width, depth, height, color, roofColor }: { positi
       {windows.map((x) => (
         <mesh key={`front-${x}`} position={[x * width, height * 0.58, depth / 2 + 0.025]}>
           <boxGeometry args={[0.42, 0.46, 0.04]} />
-          <meshStandardMaterial color="#9ad7e8" emissive="#315b69" emissiveIntensity={0.18} />
+          <meshStandardMaterial color={night ? "#ffe68a" : "#9ad7e8"} emissive={night ? "#ffd45c" : "#315b69"} emissiveIntensity={night ? 2.2 : 0.18} />
         </mesh>
       ))}
       {windows.map((x) => (
         <mesh key={`side-${x}`} position={[width / 2 + 0.025, height * 0.58, x * depth]}>
           <boxGeometry args={[0.04, 0.46, 0.42]} />
-          <meshStandardMaterial color="#9ad7e8" emissive="#315b69" emissiveIntensity={0.18} />
+          <meshStandardMaterial color={night ? "#ffe68a" : "#9ad7e8"} emissive={night ? "#ffd45c" : "#315b69"} emissiveIntensity={night ? 2.2 : 0.18} />
         </mesh>
       ))}
       <mesh position={[0, 0.55, depth / 2 + 0.03]}>
@@ -94,7 +98,7 @@ function Palm({ position, scale = 1 }: { position: Vec3; scale?: number }) {
   );
 }
 
-function StreetLamp({ position, rotation = 0 }: { position: Vec3; rotation?: number }) {
+function StreetLamp({ position, rotation = 0, night, lit }: { position: Vec3; rotation?: number; night: boolean; lit: boolean }) {
   return (
     <group position={position} rotation={[0, rotation, 0]}>
       <mesh castShadow position={[0, 1.65, 0]}>
@@ -107,8 +111,9 @@ function StreetLamp({ position, rotation = 0 }: { position: Vec3; rotation?: num
       </mesh>
       <mesh position={[0.42, 3.14, 0]}>
         <sphereGeometry args={[0.13, 8, 6]} />
-        <meshStandardMaterial color="#ffeaa3" emissive="#f6c85f" emissiveIntensity={0.7} />
+        <meshStandardMaterial color={night ? "#fff1b0" : "#ffeaa3"} emissive={night ? "#ffbf5f" : "#f6c85f"} emissiveIntensity={night ? 3 : 0.7} />
       </mesh>
+      {night && lit && <pointLight position={[0.42, 3.14, 0]} color="#ffbd66" intensity={1.1} distance={7} decay={2} castShadow={false} />}
     </group>
   );
 }
@@ -130,25 +135,6 @@ function ParkedCar({ position, color, rotation = 0 }: { position: Vec3; color: s
           <meshStandardMaterial color="#202832" />
         </mesh>
       )))}
-    </group>
-  );
-}
-
-function Crosswalk() {
-  return (
-    <group position={[0, 0.075, 0]}>
-      {Array.from({ length: 6 }, (_, index) => (
-        <mesh key={`north-${index}`} position={[0, 0, -1.5 + index * 0.6]}>
-          <boxGeometry args={[5.9, 0.035, 0.3]} />
-          <meshBasicMaterial color="#f8f4dc" />
-        </mesh>
-      ))}
-      {Array.from({ length: 6 }, (_, index) => (
-        <mesh key={`east-${index}`} position={[-1.5 + index * 0.6, 0.01, 0]}>
-          <boxGeometry args={[0.3, 0.035, 5.9]} />
-          <meshBasicMaterial color="#f8f4dc" />
-        </mesh>
-      ))}
     </group>
   );
 }
@@ -191,6 +177,7 @@ function DetailsGroup({ children }: { children: ReactNode }) {
 }
 
 export function WorldDetails() {
+  const night = useSim((state) => state.night);
   const roadHalfWidth = 4;
   const sidewalkOffset = roadHalfWidth + 1.2;
   const sidewalks = [
@@ -227,8 +214,8 @@ export function WorldDetails() {
     [[-34, 0, -9], 0.9], [[34, 0, 9], 1], [[-34, 0, 10], 0.78], [[34, 0, -10], 0.82],
   ];
   const lamps: Array<[Vec3, number]> = [
-    [[-10, 0, -10.6], 0], [[10, 0, -10.6], 0], [[-10, 0, 10.6], Math.PI], [[10, 0, 10.6], Math.PI],
-    [[-13.6, 0, -8], Math.PI / 2], [[-13.6, 0, 8], Math.PI / 2], [[13.6, 0, -8], -Math.PI / 2], [[13.6, 0, 8], -Math.PI / 2],
+    [[-10, 0, -9.8], 0], [[10, 0, -9.8], 0], [[-10, 0, 9.8], Math.PI], [[10, 0, 9.8], Math.PI],
+    [[-12.8, 0, -8], Math.PI / 2], [[-12.8, 0, 8], Math.PI / 2], [[12.8, 0, -8], -Math.PI / 2], [[12.8, 0, 8], -Math.PI / 2],
     [[-14, 0, -21.2], 0], [[0, 0, -21.2], 0], [[14, 0, -21.2], 0],
     [[-14, 0, 21.2], Math.PI], [[0, 0, 21.2], Math.PI], [[14, 0, 21.2], Math.PI],
     [[-24.2, 0, -12], Math.PI / 2], [[-24.2, 0, 0], Math.PI / 2], [[-24.2, 0, 12], Math.PI / 2],
@@ -237,7 +224,7 @@ export function WorldDetails() {
 
   return (
     <DetailsGroup>
-      <fog attach="fog" args={["#b9e8ff", 42, 96]} />
+      <fog attach="fog" args={[night ? "#0b1430" : "#b9e8ff", 42, 96]} />
       {sidewalks.map(([orientation, basePosition, length, center], index) => {
         const position: Vec3 = orientation === "horizontal" ? [center, basePosition[1], basePosition[2]] : [basePosition[0], basePosition[1], center];
         return <Sidewalk key={index} orientation={orientation} position={position} length={length} />;
@@ -248,13 +235,13 @@ export function WorldDetails() {
           <meshStandardMaterial color="#d6c8aa" />
         </mesh>
       ))}
-      <Crosswalk />
+      <RoadMarkings />
       {buildings.map((building, index) => (
-        <Building key={index} {...building} color={pastelFacades[index % pastelFacades.length]} roofColor={roofColors[index % roofColors.length]} />
+        <Building key={index} {...building} night={night} color={pastelFacades[index % pastelFacades.length]} roofColor={roofColors[index % roofColors.length]} />
       ))}
       {roundTrees.map(([position, scale], index) => <RoundTree key={`tree-${index}`} position={position} scale={scale} />)}
       {palms.map(([position, scale], index) => <Palm key={`palm-${index}`} position={position} scale={scale} />)}
-      {lamps.map(([position, rotation], index) => <StreetLamp key={`lamp-${index}`} position={position} rotation={rotation} />)}
+      {lamps.map(([position, rotation], index) => <StreetLamp key={`lamp-${index}`} position={position} rotation={rotation} night={night} lit={index < 6} />)}
       <ParkedCar position={[-8, 0, -7]} color="#e66c58" rotation={Math.PI / 2} />
       <ParkedCar position={[8, 0, 7]} color="#f2c84b" rotation={-Math.PI / 2} />
       <ParkedCar position={[25.7, 0, -7]} color="#6a9ee8" />
