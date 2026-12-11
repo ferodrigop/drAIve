@@ -42,7 +42,7 @@ export function CoachCard() {
   if (upcoming === "light") instruction = text(lang, "lightAhead");
 
   return (
-    <aside className="pointer-events-none absolute left-4 top-4 max-w-sm rounded-2xl border border-white/20 bg-slate-950/85 p-4 text-white shadow-xl backdrop-blur sm:left-6 sm:top-6">
+    <aside className="pointer-events-none absolute left-1/2 top-14 w-[min(calc(100%-2rem),24rem)] -translate-x-1/2 rounded-2xl border border-white/20 bg-slate-950/85 p-4 text-white shadow-xl backdrop-blur sm:top-16">
       <p className="text-xs font-black uppercase tracking-[0.18em] text-lime-300">{text(lang, "coach")}</p>
       <p className="mt-2 text-sm font-medium leading-5">{recentFeedback ?? instruction}</p>
       {recentFeedback && <p className="mt-2 text-xs text-slate-300">{instruction}</p>}
