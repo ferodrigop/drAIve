@@ -4,7 +4,7 @@ import { useState } from "react";
 import { strings } from "@/lib/i18n/strings";
 import { useSim, type Lang, type LessonMode } from "@/lib/sim/state";
 
-export function StartScreen() {
+export function StartScreen({ onStart }: { onStart: () => void }) {
   const set = useSim((state) => state.set);
   const storeLang = useSim((state) => state.lang);
   const [lang, setLang] = useState<Lang>(storeLang);
@@ -20,6 +20,7 @@ export function StartScreen() {
     }
     set({ lang, mode, running: true, events: [] });
     window.sessionStorage.setItem("draive-nickname", nickname.trim());
+    onStart();
   }
 
   return (
