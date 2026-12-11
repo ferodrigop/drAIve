@@ -1,4 +1,5 @@
 "use client";
+import { GhostCars, GhostCount } from "@/components/ghosts/GhostCars";
 import { WorldDetails } from "@/components/world/WorldDetails";
 
 import { OrbitControls } from "@react-three/drei";
@@ -144,5 +145,5 @@ function InputAndHud() {
 }
 
 export function Simulator() {
-  return <div style={{ position: "absolute", inset: 0 }}><Canvas shadows camera={{ position: [-8, 5, 4], fov: 58, near: 0.05 }}><World /><WorldDetails /><Car /><CameraRig /></Canvas><InputAndHud /></div>;
+  return <div style={{ position: "absolute", inset: 0 }}><Canvas shadows camera={{ position: [-8, 5, 4], fov: 58, near: 0.05 }}><World /><WorldDetails /><GhostCars /><Car /><CameraRig /></Canvas><div style={{ position: "absolute", right: 12, top: 104, zIndex: 5 }}><GhostCount /></div><InputAndHud /></div>;
 }
