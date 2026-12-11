@@ -12,6 +12,7 @@ export type CoachGuidance = {
 type GuidanceInput = {
   position: Position;
   heading: number;
+  speedKmh: number;
   laneOffset: number;
   lightState: LightState;
   lang: Lang;
@@ -31,17 +32,17 @@ type Feature = {
 };
 
 const LOOP_CORNERS: Array<[number, number]> = [
-  [18, 15],
-  [18, -15],
-  [-18, -15],
   [-18, 15],
+  [-18, -15],
+  [18, -15],
+  [18, 15],
 ];
 
 const LOOP_DIRECTION: Record<"top" | "bottom" | "left" | "right", [number, number]> = {
-  top: [1, 0],
-  bottom: [-1, 0],
-  left: [0, 1],
-  right: [0, -1],
+  top: [-1, 0],
+  bottom: [1, 0],
+  left: [0, -1],
+  right: [0, 1],
 };
 
 function wrapAngle(angle: number) {
@@ -84,7 +85,7 @@ function laneDirection(straight: Straight, position: Position): [number, number]
   if (straight.coordinate === -18) return LOOP_DIRECTION.left;
   if (straight.coordinate === 18) return LOOP_DIRECTION.right;
   // The center road is two-way; use the lane side to preserve right-hand traffic.
-  return x >= straight.coordinate ? [0, 1] : [0, -1];
+  return x >= straight.coordinate ? [0, -1] : [0, 1];
 }
 
 function nextFeatures(straight: Straight, position: Position, direction: [number, number]): Feature[] {
@@ -120,12 +121,12 @@ function isOppositeHeading(heading: number, direction: [number, number]) {
   return forwardX * direction[0] + forwardZ * direction[1] < -0.35;
 }
 
-export function getCoachGuidance({ position, heading, laneOffset, lightState, lang }: GuidanceInput): CoachGuidance {
+export function getCoachGuidance({ position, heading, speedKmh, laneOffset, lightState, lang }: GuidanceInput): CoachGuidance {
   const straight = nearestStraight(position, heading);
   const direction = laneDirection(straight, position);
   const english = lang === "en";
 
-  if (isOppositeHeading(heading, direction)) {
+  if (speedKmh >= 3 && isOppositeHeading(heading, direction)) {
     return { icon: "↑", instruction: english ? "You are going the wrong way" : "Vas en sentido contrario" };
   }
   if (laneOffset > 1.5) {

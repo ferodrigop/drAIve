@@ -32,13 +32,14 @@ export function CoachCard() {
   const lang = useSim((state) => state.lang);
   const position = useSim((state) => state.position);
   const heading = useSim((state) => state.heading);
+  const speedKmh = useSim((state) => state.speedKmh);
   const laneOffset = useSim((state) => state.laneOffset);
   const lightState = useSim((state) => state.lightState);
   const events = useSim((state) => state.events);
   const recentFeedback = useMemo(() => feedbackFor(events.at(-1), lang), [events, lang]);
   const guidance = useMemo(
-    () => getCoachGuidance({ position, heading, laneOffset, lightState, lang }),
-    [position, heading, laneOffset, lightState, lang],
+    () => getCoachGuidance({ position, heading, speedKmh, laneOffset, lightState, lang }),
+    [position, heading, speedKmh, laneOffset, lightState, lang],
   );
   const instruction = guidance.instruction;
   const spokenText = recentFeedback ?? instruction;
