@@ -3,7 +3,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import * as THREE from "three";
-import type { Signal } from "@/lib/sim/state";
+import { useSim, type Signal } from "@/lib/sim/state";
 
 type CarModelProps = {
   speed: React.MutableRefObject<number>;
@@ -61,6 +61,7 @@ function Interior({ steer }: { steer: React.MutableRefObject<number> }) {
 }
 
 export function CarModel({ speed, steer, brake, signal, flashing, driverView }: CarModelProps) {
+  const night = useSim((state) => state.night);
   const blink = signal !== "off" && flashing ? "#ffd447" : "#3b3210";
   const brakeLight = brake > 0 ? "#ff1838" : "#5c101a";
   return <group>
@@ -77,12 +78,13 @@ export function CarModel({ speed, steer, brake, signal, flashing, driverView }: 
     <mesh position={[-0.9, 0.65, -0.18]} rotation={[0, 0, 0.08]}><boxGeometry args={[0.22, 0.12, 0.3]} /><meshStandardMaterial color="#172033" /></mesh>
     <mesh position={[0.9, 0.65, -0.18]} rotation={[0, 0, -0.08]}><boxGeometry args={[0.22, 0.12, 0.3]} /><meshStandardMaterial color="#172033" /></mesh>
     {[-0.62, 0.62].map((x) => <group key={x}>
-      <mesh position={[x, 0.41, 1.39]}><boxGeometry args={[0.3, 0.16, 0.06]} /><meshStandardMaterial color="#f7f1c8" emissive="#fff0a6" emissiveIntensity={3} /></mesh>
-      <mesh position={[x, 0.41, -1.39]}><boxGeometry args={[0.3, 0.16, 0.06]} /><meshStandardMaterial color={brakeLight} emissive={brakeLight} emissiveIntensity={brake > 0 ? 4 : 0.4} /></mesh>
+      <mesh position={[x, 0.41, 1.39]}><boxGeometry args={[0.3, 0.16, 0.06]} /><meshStandardMaterial color={night ? "#ffffff" : "#f7f1c8"} emissive={night ? "#ffffff" : "#fff0a6"} emissiveIntensity={night ? 4 : 3} /></mesh>
+      <mesh position={[x, 0.41, -1.39]}><boxGeometry args={[0.3, 0.16, 0.06]} /><meshStandardMaterial color={night ? "#d3132f" : brakeLight} emissive={night ? "#ff2838" : brakeLight} emissiveIntensity={night ? (brake > 0 ? 5 : 1.2) : (brake > 0 ? 4 : 0.4)} /></mesh>
     </group>)}
     <mesh position={[0.79, 0.5, 1.39]}><boxGeometry args={[0.18, 0.13, 0.08]} /><meshStandardMaterial color={signal === "left" ? blink : "#3b3210"} emissive={signal === "left" ? blink : "#3b3210"} emissiveIntensity={4} /></mesh><mesh position={[0.79, 0.5, -1.42]}><boxGeometry args={[0.18, 0.13, 0.08]} /><meshStandardMaterial color={signal === "left" ? blink : "#3b3210"} emissive={signal === "left" ? blink : "#3b3210"} emissiveIntensity={4} /></mesh>
     <mesh position={[-0.79, 0.5, 1.39]}><boxGeometry args={[0.18, 0.13, 0.08]} /><meshStandardMaterial color={signal === "right" ? blink : "#3b3210"} emissive={signal === "right" ? blink : "#3b3210"} emissiveIntensity={4} /></mesh><mesh position={[-0.79, 0.5, -1.42]}><boxGeometry args={[0.18, 0.13, 0.08]} /><meshStandardMaterial color={signal === "right" ? blink : "#3b3210"} emissive={signal === "right" ? blink : "#3b3210"} emissiveIntensity={4} /></mesh>
     </group>
+    {night && <><spotLight position={[-0.62, 0.44, 1.48]} rotation={[0, Math.PI, 0]} color="#ffffff" intensity={7} distance={18} angle={0.34} penumbra={0.5} decay={2} castShadow={false} /><spotLight position={[0.62, 0.44, 1.48]} rotation={[0, Math.PI, 0]} color="#ffffff" intensity={7} distance={18} angle={0.34} penumbra={0.5} decay={2} castShadow={false} /></>}
     <Wheel position={[-0.82, 0.3, 0.88]} speed={speed} steer={steer} steering /><Wheel position={[0.82, 0.3, 0.88]} speed={speed} steer={steer} steering />
     <Wheel position={[-0.82, 0.3, -0.88]} speed={speed} steer={steer} steering={false} /><Wheel position={[0.82, 0.3, -0.88]} speed={speed} steer={steer} steering={false} />
     <Interior steer={steer} />

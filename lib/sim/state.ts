@@ -27,6 +27,7 @@ export type SimState = {
   segment: { id: string; minKmh: number; maxKmh: number; upcoming?: "turn_left" | "turn_right" | "stop" | "light" };
   distanceToNext: number; // meters to the next upcoming maneuver
   lightState: "green" | "yellow" | "red";
+  night: boolean;
   events: SimEvent[];
   // written by controls (keyboard + touch)
   controls: Controls;
@@ -50,6 +51,7 @@ const initial = {
   segment: { id: "start", minKmh: 20, maxKmh: 50 },
   distanceToNext: 0,
   lightState: "green" as const,
+  night: false,
   events: [] as SimEvent[],
   controls: { throttle: 0, brake: 0, steer: 0 },
   signal: "off" as Signal,
