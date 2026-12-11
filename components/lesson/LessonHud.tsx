@@ -10,10 +10,11 @@ import { useSim } from "@/lib/sim/state";
 
 /** Full-screen teaching layer. It deliberately reads only the shared simulation store. */
 export function LessonHud() {
-  const running = useSim((state) => state.running);
   const mode = useSim((state) => state.mode);
   const events = useSim((state) => state.events);
   const reset = useSim((state) => state.reset);
+  const [started, setStarted] = useState(false);
+  const [showStartScreen, setShowStartScreen] = useState(true);
   const [showReport, setShowReport] = useState(false);
 
   const lapComplete = events.at(-1)?.type === "lap_complete" && mode === "practice";
@@ -25,14 +26,30 @@ export function LessonHud() {
 
   return (
     <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden font-sans">
-      {!running && <StartScreen />}
-      {running && mode === "learn" && (
+      {started && (
+        <button
+          type="button"
+          onClick={() => setShowStartScreen(true)}
+          className="pointer-events-auto absolute left-1/2 top-3 -translate-x-1/2 rounded-full border border-white/20 bg-slate-950/85 px-3 py-1.5 text-xs font-bold text-white shadow-lg backdrop-blur transition hover:bg-slate-800"
+        >
+          ↺ Modo
+        </button>
+      )}
+      {showStartScreen && (
+        <StartScreen
+          onStart={() => {
+            setStarted(true);
+            setShowStartScreen(false);
+          }}
+        />
+      )}
+      {started && mode === "learn" && (
         <>
           <CoachCard />
           <KeyLegend />
         </>
       )}
-      {running && mode === "practice" && <PracticeBar onFinish={() => setShowReport(true)} />}
+      {started && mode === "practice" && <PracticeBar onFinish={() => setShowReport(true)} />}
       {(showReport || lapComplete) && <ReportCard onAgain={again} />}
     </div>
   );
