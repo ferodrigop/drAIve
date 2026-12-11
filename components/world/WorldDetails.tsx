@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useSim } from "@/lib/sim/state";
+import { RoadMarkings } from "@/components/world/RoadMarkings";
 
 type Vec3 = readonly [number, number, number];
 
@@ -138,25 +139,6 @@ function ParkedCar({ position, color, rotation = 0 }: { position: Vec3; color: s
   );
 }
 
-function Crosswalk() {
-  return (
-    <group position={[0, 0.075, 0]}>
-      {Array.from({ length: 6 }, (_, index) => (
-        <mesh key={`north-${index}`} position={[0, 0, -1.5 + index * 0.6]}>
-          <boxGeometry args={[5.9, 0.035, 0.3]} />
-          <meshBasicMaterial color="#f8f4dc" />
-        </mesh>
-      ))}
-      {Array.from({ length: 6 }, (_, index) => (
-        <mesh key={`east-${index}`} position={[-1.5 + index * 0.6, 0.01, 0]}>
-          <boxGeometry args={[0.3, 0.035, 5.9]} />
-          <meshBasicMaterial color="#f8f4dc" />
-        </mesh>
-      ))}
-    </group>
-  );
-}
-
 function Cloud({ position, scale = 1 }: { position: Vec3; scale?: number }) {
   const puffs: Vec3[] = [[-1.25, 0, 0], [0, 0.25, 0], [1.15, 0.02, 0], [0.45, -0.05, 0.45]];
   return (
@@ -253,7 +235,7 @@ export function WorldDetails() {
           <meshStandardMaterial color="#d6c8aa" />
         </mesh>
       ))}
-      <Crosswalk />
+      <RoadMarkings />
       {buildings.map((building, index) => (
         <Building key={index} {...building} night={night} color={pastelFacades[index % pastelFacades.length]} roofColor={roofColors[index % roofColors.length]} />
       ))}
