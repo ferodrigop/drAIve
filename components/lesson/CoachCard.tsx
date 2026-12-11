@@ -34,11 +34,16 @@ export function CoachCard() {
   const events = useSim((state) => state.events);
   const recentFeedback = useMemo(() => feedbackFor(events.at(-1), lang), [events, lang]);
   const upcoming = segment.upcoming;
-  const roundedDistance = Math.max(0, Math.round(distance / 10) * 10);
+  const roundedDistance = Math.max(0, Math.round(distance / 5) * 5);
+  const turnInstruction = (key: "turnRight" | "turnLeft") => {
+    const message = text(lang, key, { distance: roundedDistance });
+    if (distance < 5) return message.replace(lang === "es" ? "En 0 m" : "In 0 m", lang === "es" ? "Ahora" : "Now");
+    return message;
+  };
 
   let instruction = text(lang, "speedLimit", { limit: segment.maxKmh });
-  if (upcoming === "turn_right") instruction = text(lang, "turnRight", { distance: roundedDistance });
-  if (upcoming === "turn_left") instruction = text(lang, "turnLeft", { distance: roundedDistance });
+  if (upcoming === "turn_right") instruction = turnInstruction("turnRight");
+  if (upcoming === "turn_left") instruction = turnInstruction("turnLeft");
   if (upcoming === "stop") instruction = text(lang, "stopAhead");
   if (upcoming === "light") instruction = text(lang, "lightAhead");
 

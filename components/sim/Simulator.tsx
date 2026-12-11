@@ -68,10 +68,46 @@ function laneOffsetFromNearestStraight(position: THREE.Vector3, heading: number)
   return straights.reduce((best, straight) => straight.centerDistance < best.centerDistance ? straight : best).laneOffset;
 }
 
-function distanceToNextCorner(position: THREE.Vector3, heading: number) {
-  const onHorizontal = Math.abs(Math.abs(position.z) - 15) <= Math.abs(Math.abs(position.x) - 18);
-  if (onHorizontal) return Math.abs((Math.sin(heading) < 0 ? -18 : 18) - position.x);
-  return Math.abs((Math.cos(heading) < 0 ? -15 : 15) - position.z);
+type UpcomingKind = "turn_left" | "turn_right" | "stop" | "light";
+type RoadFeature = { x: number; z: number; kind: UpcomingKind };
+
+const LOOP_CORNERS: Array<[number, number]> = [[-18, 15], [-18, -15], [18, -15], [18, 15]];
+const ROAD_FEATURES: RoadFeature[] = [
+  ...LOOP_CORNERS.map(([x, z]) => ({ x, z, kind: "turn_left" as const })),
+  { x: 7, z: 0, kind: "stop" },
+  { x: 0, z: -3.6, kind: "light" },
+];
+
+function wrapAngle(angle: number) {
+  return Math.atan2(Math.sin(angle), Math.cos(angle));
+}
+
+function turnAtCorner(feature: RoadFeature, heading: number) {
+  const cornerIndex = LOOP_CORNERS.findIndex(([x, z]) => x === feature.x && z === feature.z);
+  if (cornerIndex < 0) return feature.kind;
+  const [nextX, nextZ] = LOOP_CORNERS[(cornerIndex + 1) % LOOP_CORNERS.length];
+  const desiredHeading = Math.atan2(nextX - feature.x, nextZ - feature.z);
+  return wrapAngle(desiredHeading - heading) >= 0 ? "turn_right" : "turn_left";
+}
+
+function nextRoadFeature(position: THREE.Vector3, heading: number) {
+  const directionX = Math.sin(heading);
+  const directionZ = Math.cos(heading);
+  const onHorizontal = Math.abs(directionX) >= Math.abs(directionZ);
+  const roadCoordinate = onHorizontal
+    ? [15, 0, -15].reduce((nearest, value) => Math.abs(position.z - value) < Math.abs(position.z - nearest) ? value : nearest)
+    : [18, 0, -18].reduce((nearest, value) => Math.abs(position.x - value) < Math.abs(position.x - nearest) ? value : nearest);
+  const axisDirection = onHorizontal ? (directionX >= 0 ? 1 : -1) : (directionZ >= 0 ? 1 : -1);
+  const maxCrossTrack = 4.8;
+  const candidates = ROAD_FEATURES.map((feature) => {
+    const crossTrack = onHorizontal ? Math.abs(feature.z - roadCoordinate) : Math.abs(feature.x - roadCoordinate);
+    const along = onHorizontal ? (feature.x - position.x) * axisDirection : (feature.z - position.z) * axisDirection;
+    return { feature, crossTrack, along };
+  }).filter(({ crossTrack, along }) => crossTrack <= maxCrossTrack && along >= 0.6);
+  const next = candidates.reduce<{ feature: RoadFeature; along: number } | null>((best, candidate) => !best || candidate.along < best.along ? candidate : best, null);
+  if (!next) return { upcoming: undefined, distance: 0 };
+  const upcoming = next.feature.kind.startsWith("turn_") ? turnAtCorner(next.feature, heading) : next.feature.kind;
+  return { upcoming, distance: next.along };
 }
 
 function Car() {
@@ -96,13 +132,13 @@ function Car() {
     set({ position: [START_POSITION.x, START_POSITION.y, START_POSITION.z], heading: START_HEADING, laneOffset: 0, running: true });
   }, [set]);
   useFrame((_, delta) => {
-    const steerRate = 1 / 0.15;
+    const steerRate = 1 / 0.2;
     easedSteer.current = THREE.MathUtils.damp(easedSteer.current, controls.steer, steerRate, delta);
     velocity.current += controls.throttle * 12 * delta - controls.brake * 29 * delta;
     velocity.current *= Math.pow(0.982, delta * 60);
     velocity.current = THREE.MathUtils.clamp(velocity.current, -3.5, 18);
     const speedKmh = Math.abs(velocity.current) * 3.6;
-    const maxSteerAngle = THREE.MathUtils.lerp(0.55, 0.25, THREE.MathUtils.clamp((speedKmh - 60) / 20, 0, 1));
+    const maxSteerAngle = THREE.MathUtils.lerp(0.68, 0.3, THREE.MathUtils.clamp((speedKmh - 60) / 20, 0, 1));
     const steerAngle = easedSteer.current * maxSteerAngle;
     if (Math.abs(velocity.current) > 0.05) heading.current += velocity.current / WHEEL_BASE * Math.tan(steerAngle) * delta;
     position.current.x += Math.sin(heading.current) * velocity.current * delta;
@@ -111,14 +147,16 @@ function Car() {
     if (car.current) car.current.rotation.y = heading.current;
     const displayedSpeedKmh = Math.round(speedKmh);
     const laneOffset = laneOffsetFromNearestStraight(position.current, heading.current);
-    const segment = Math.abs(position.current.z) > 9 ? { id: "boulevard", minKmh: 20, maxKmh: 40, upcoming: "turn_right" as const } : { id: "avenida", minKmh: 20, maxKmh: 60, upcoming: "light" as const };
+    const feature = nextRoadFeature(position.current, heading.current);
+    const outerRoad = Math.min(Math.abs(Math.abs(position.current.z) - 15), Math.abs(Math.abs(position.current.x) - 18)) < 4.8;
+    const segment = outerRoad ? { id: "boulevard", minKmh: 20, maxKmh: 40, upcoming: feature.upcoming } : { id: "avenida", minKmh: 20, maxKmh: 60, upcoming: feature.upcoming };
     const now = performance.now();
     const emit = (name: string, event: Parameters<typeof pushEvent>[0]) => { if ((lastEvent.current[name] ?? 0) + 3000 < now) { lastEvent.current[name] = now; pushEvent(event); } };
     if (displayedSpeedKmh > segment.maxKmh + 2) emit("speed", { type: "speeding", speedKmh: displayedSpeedKmh, limitKmh: segment.maxKmh, at: now });
     if (displayedSpeedKmh > 5 && displayedSpeedKmh < segment.minKmh) emit("slow", { type: "too_slow", speedKmh: displayedSpeedKmh, minKmh: segment.minKmh, at: now });
     if (laneOffset > 1.5) emit("lane", { type: "lane_departure", at: now });
     if (Math.abs(position.current.x) < 1.2 && Math.abs(position.current.z) < 1.2 && displayedSpeedKmh < 2) emit("stop", { type: "stop_sign", stopped: true, at: now });
-    set({ speedKmh: displayedSpeedKmh, position: [position.current.x, position.current.y, position.current.z], heading: heading.current, laneOffset, segment, distanceToNext: Math.round(distanceToNextCorner(position.current, heading.current)), running: true });
+    set({ speedKmh: displayedSpeedKmh, position: [position.current.x, position.current.y, position.current.z], heading: heading.current, laneOffset, segment, distanceToNext: Math.max(0, Math.round(feature.distance * 10) / 10), running: true });
   });
   return <group ref={car}><CarModel speed={velocity} steer={easedSteer} brake={controls.brake} signal={signal} flashing={flashing} driverView={camera === "driver"} /></group>;
 }
