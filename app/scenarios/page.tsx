@@ -8,28 +8,28 @@ const scenarios: Scenario[] = [
   {
     id: "right-turn", title: "Girar a la derecha con direccional", summary: "Aprendé a señalizar con tiempo y entrar a la esquina con control.", emoji: "↗️", color: "#f6d365",
     steps: [
-      { duration: 2.8, caption: "Primero mirá el espejo…", detail: "Comprobá que haya espacio antes de cambiar tu trayectoria.", controls: { throttle: 0.48, brake: 0, steer: 0 } },
-      { duration: 0.1, caption: "Activá la direccional 30 m antes…", detail: "La señal avisa a las demás personas qué vas a hacer.", controls: { throttle: 0, brake: 0.1, steer: 0 }, waitFor: { key: "e", prompt: "Presioná E para poner la direccional derecha" } },
-      { duration: 2.6, caption: "Reducí suavemente y girá a la derecha.", detail: "Entrá a tu carril sin cortar la esquina.", controls: { throttle: 0.25, brake: 0, steer: -0.72 }, signal: "right" },
-      { duration: 1.5, caption: "Enderezá el volante al terminar el giro.", controls: { throttle: 0.35, brake: 0, steer: 0 }, signal: "right" },
+      { id: "approach", caption: "Primero mirá el espejo…", detail: "El piloto automático busca el carril derecho y mantiene el control." },
+      { id: "signal", caption: "Activá la direccional 30 m antes…", detail: "La señal avisa a las demás personas qué vas a hacer.", waitFor: { key: "e", prompt: "Presioná E para practicar la direccional derecha" } },
+      { id: "corner", caption: "Reducí suavemente y girá a la derecha.", detail: "Entrá a tu carril sin cortar la esquina." },
+      { id: "after", caption: "Enderezá el volante al terminar el giro.", detail: "La direccional se apaga después de completar el giro." },
     ],
   },
   {
     id: "stop-sign", title: "Alto total en la señal de PARE", summary: "Practicá frenar por completo, observar y continuar con seguridad.", emoji: "🛑", color: "#ff7b72",
     steps: [
-      { duration: 3, caption: "Observá la señal de PARE con anticipación.", detail: "Quitá el pie del acelerador y preparate para detenerte.", controls: { throttle: 0.35, brake: 0, steer: 0 } },
-      { duration: 1.8, caption: "Frená de forma progresiva…", detail: "La detención debe ser completa, antes de la línea.", controls: { throttle: 0, brake: 0.8, steer: 0 } },
-      { duration: 1.4, caption: "Ahora hacé un alto total.", detail: "Mantené el freno y revisá ambos lados.", controls: { throttle: 0, brake: 1, steer: 0 }, waitFor: { key: "s", prompt: "Presioná S para confirmar el freno" } },
-      { duration: 1.4, caption: "Miraste, está libre: soltá el freno y avanzá.", controls: { throttle: 0.4, brake: 0, steer: 0 } },
+      { id: "approach", caption: "Observá la señal de PARE con anticipación.", detail: "El piloto automático lee el próximo evento y prepara la detención." },
+      { id: "brake", caption: "Frená de forma progresiva…", detail: "La detención será completa, 2 m antes de la línea." },
+      { id: "wait", caption: "Alto total: mirá a ambos lados.", detail: "Mirá a ambos lados antes de continuar." },
+      { id: "continue", caption: "Está libre: soltá el freno y avanzá.", detail: "El piloto automático continúa cuando termina la espera." },
     ],
   },
   {
     id: "traffic-light", title: "Semáforo en amarillo y rojo", summary: "Entendé cuándo bajar la velocidad y detenerte ante la luz roja.", emoji: "🚦", color: "#7dd3fc",
     steps: [
-      { duration: 2.6, caption: "Vas acercándote al semáforo en verde.", detail: "Mantené una velocidad que te permita reaccionar.", controls: { throttle: 0.42, brake: 0, steer: 0 } },
-      { duration: 2.4, caption: "Cambió a amarillo: dejá de acelerar.", detail: "El amarillo anuncia que debés detenerte si podés hacerlo con seguridad.", controls: { throttle: 0, brake: 0.35, steer: 0 } },
-      { duration: 2, caption: "Está en rojo: frená completamente.", detail: "Nunca cruces la intersección con la luz roja.", controls: { throttle: 0, brake: 0.9, steer: 0 }, waitFor: { key: "s", prompt: "Presioná S para mantener el freno" } },
-      { duration: 1.8, caption: "Esperá la señal verde antes de avanzar.", controls: { throttle: 0, brake: 1, steer: 0 } },
+      { id: "approach", caption: "Vas acercándote al semáforo en verde.", detail: "Mantené una velocidad que te permita reaccionar." },
+      { id: "caution", caption: "Cambió a amarillo: dejá de acelerar.", detail: "El amarillo anuncia que debés detenerte si podés hacerlo con seguridad." },
+      { id: "wait", caption: "Está en rojo: frená completamente.", detail: "Esperá la señal verde antes de cruzar la intersección." },
+      { id: "continue", caption: "La señal está verde: continuá.", detail: "Avanzá con control y mantené tu carril." },
     ],
   },
 ];
