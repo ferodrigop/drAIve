@@ -6,3 +6,6 @@ Status: `todo` → `building` → `review` (builder reported done) → `verified
 | Slug | Branch | Port | Builder session | Status | PR | Notes |
 |---|---|---|---|---|---|---|
 | | | | | | | |
+| sim | feat/sim | 3001 | sim | building | | |
+| lesson | feat/lesson | 3002 | lesson | building | | |
+| landing | feat/landing | 3003 | landing | building | | |
