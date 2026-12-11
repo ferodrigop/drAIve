@@ -42,17 +42,19 @@ function Interior({ steer }: { steer: React.MutableRefObject<number> }) {
     <mesh position={[-0.48, 0.72, 0.26]}><boxGeometry args={[0.12, 0.16, 0.28]} /><meshStandardMaterial color="#27364b" emissive="#46d5e8" emissiveIntensity={1.6} /></mesh>
     <mesh position={[0.08, 0.72, 0.26]}><boxGeometry args={[0.24, 0.12, 0.18]} /><meshStandardMaterial color="#172033" emissive="#f8d66d" emissiveIntensity={2.4} /></mesh>
     <mesh position={[0.08, 0.79, 0.26]} rotation={[Math.PI / 2, 0, 0]}><circleGeometry args={[0.13, 16]} /><meshBasicMaterial color="#f9df72" /></mesh>
-    <group ref={steeringWheel} position={[-0.48, 0.96, 0.38]} rotation={[Math.PI / 2, 0, 0]}>
+    <group ref={steeringWheel} position={[-0.48, 0.8, 0.42]} rotation={[Math.PI / 2, 0, 0]}>
       <mesh><torusGeometry args={[0.27, 0.045, 8, 16]} /><meshStandardMaterial color="#111827" roughness={0.55} /></mesh>
       <mesh rotation={[0, 0, Math.PI / 2]}><boxGeometry args={[0.07, 0.48, 0.045]} /><meshStandardMaterial color="#334155" /></mesh>
       <mesh rotation={[0, 0, 0.52]}><boxGeometry args={[0.055, 0.42, 0.045]} /><meshStandardMaterial color="#334155" /></mesh>
       <mesh rotation={[0, 0, -0.52]}><boxGeometry args={[0.055, 0.42, 0.045]} /><meshStandardMaterial color="#334155" /></mesh>
       <mesh position={[0, 0, 0.04]}><sphereGeometry args={[0.08, 10, 8]} /><meshStandardMaterial color="#1e293b" /></mesh>
+      <group scale={0.4}>
+        <mesh position={[-0.2, 0.03, 0.08]} rotation={[0, 0, -0.48]}><capsuleGeometry args={[0.07, 0.3, 5, 8]} /><meshStandardMaterial color="#d9946b" /></mesh>
+        <mesh position={[0.2, 0.03, 0.08]} rotation={[0, 0, 0.48]}><capsuleGeometry args={[0.07, 0.3, 5, 8]} /><meshStandardMaterial color="#d9946b" /></mesh>
+        <mesh position={[-0.2, 0.19, 0.08]}><sphereGeometry args={[0.09, 10, 8]} /><meshStandardMaterial color="#efb08a" /></mesh>
+        <mesh position={[0.2, 0.19, 0.08]}><sphereGeometry args={[0.09, 10, 8]} /><meshStandardMaterial color="#efb08a" /></mesh>
+      </group>
     </group>
-    <mesh position={[-0.48, 0.93, 0.28]} rotation={[0, 0, -0.22]}><capsuleGeometry args={[0.07, 0.3, 5, 8]} /><meshStandardMaterial color="#d9946b" /></mesh>
-    <mesh position={[-0.28, 0.96, 0.39]} rotation={[0, 0, 0.35]}><capsuleGeometry args={[0.07, 0.28, 5, 8]} /><meshStandardMaterial color="#d9946b" /></mesh>
-    <mesh position={[-0.48, 0.99, 0.51]}><sphereGeometry args={[0.09, 10, 8]} /><meshStandardMaterial color="#efb08a" /></mesh>
-    <mesh position={[-0.23, 1.01, 0.48]}><sphereGeometry args={[0.09, 10, 8]} /><meshStandardMaterial color="#efb08a" /></mesh>
     <mesh position={[-0.73, 1.12, 0]} rotation={[0, 0, -0.1]}><boxGeometry args={[0.09, 1.15, 0.11]} /><meshStandardMaterial color="#182538" /></mesh>
     <mesh position={[0.73, 1.12, 0]} rotation={[0, 0, 0.1]}><boxGeometry args={[0.09, 1.15, 0.11]} /><meshStandardMaterial color="#182538" /></mesh>
   </group>;
