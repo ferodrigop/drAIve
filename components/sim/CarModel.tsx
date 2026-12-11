@@ -54,7 +54,6 @@ function Interior({ steer }: { steer: React.MutableRefObject<number> }) {
     <mesh position={[-0.23, 1.01, 0.48]}><sphereGeometry args={[0.09, 10, 8]} /><meshStandardMaterial color="#efb08a" /></mesh>
     <mesh position={[-0.73, 1.12, 0]} rotation={[0, 0, -0.1]}><boxGeometry args={[0.09, 1.15, 0.11]} /><meshStandardMaterial color="#182538" /></mesh>
     <mesh position={[0.73, 1.12, 0]} rotation={[0, 0, 0.1]}><boxGeometry args={[0.09, 1.15, 0.11]} /><meshStandardMaterial color="#182538" /></mesh>
-    <mesh position={[0, 1.28, -0.02]}><boxGeometry args={[1.3, 0.07, 0.08]} /><meshStandardMaterial color="#25354a" /></mesh>
   </group>;
 }
 
