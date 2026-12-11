@@ -5,7 +5,8 @@ import { OrbitControls } from "@react-three/drei";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
-import { type CameraMode, type Controls, type Signal, useSim } from "@/lib/sim/state";
+import { type CameraMode, type Controls, useSim } from "@/lib/sim/state";
+import { CarModel } from "./CarModel";
 
 const cameras: CameraMode[] = ["chase", "driver", "top", "orbit"];
 const cameraLabel: Record<CameraMode, string> = { chase: "Persecución", driver: "Conductor", top: "Mapa", orbit: "Libre" };
@@ -55,6 +56,7 @@ function Car() {
   const car = useRef<THREE.Group>(null);
   const velocity = useRef(0);
   const heading = useRef(0);
+  const easedSteer = useRef(0);
   const position = useRef(new THREE.Vector3(-8, 0.34, 13));
   const [flashing, setFlashing] = useState(true);
   const lastEvent = useRef<Record<string, number>>({});
@@ -62,16 +64,20 @@ function Car() {
   const pushEvent = useSim((state) => state.pushEvent);
   const controls = useSim((state) => state.controls);
   const signal = useSim((state) => state.signal);
+  const camera = useSim((state) => state.camera);
 
   useEffect(() => {
     const timer = window.setInterval(() => setFlashing((value) => !value), 420);
     return () => window.clearInterval(timer);
   }, []);
   useFrame((_, delta) => {
-    velocity.current += controls.throttle * 12 * delta - controls.brake * 21 * delta;
-    velocity.current *= Math.pow(0.985, delta * 60);
-    velocity.current = THREE.MathUtils.clamp(velocity.current, -4, 18);
-    heading.current += controls.steer * velocity.current * 0.06 * delta;
+    const steerRate = controls.steer === 0 ? 2.4 : 7.5;
+    easedSteer.current = THREE.MathUtils.damp(easedSteer.current, controls.steer, steerRate, delta);
+    velocity.current += controls.throttle * 12 * delta - controls.brake * 29 * delta;
+    velocity.current *= Math.pow(0.982, delta * 60);
+    velocity.current = THREE.MathUtils.clamp(velocity.current, -3.5, 18);
+    const speedSteeringFactor = THREE.MathUtils.clamp(1 - Math.abs(velocity.current) / 32, 0.58, 1);
+    heading.current += easedSteer.current * velocity.current * 0.06 * speedSteeringFactor * delta;
     position.current.x += Math.sin(heading.current) * velocity.current * delta;
     position.current.z += Math.cos(heading.current) * velocity.current * delta;
     car.current?.position.copy(position.current);
@@ -87,14 +93,7 @@ function Car() {
     if (Math.abs(position.current.x) < 1.2 && Math.abs(position.current.z) < 1.2 && speedKmh < 2) emit("stop", { type: "stop_sign", stopped: true, at: now });
     set({ speedKmh, position: [position.current.x, position.current.y, position.current.z], heading: heading.current, laneOffset, segment, distanceToNext: Math.round(Math.max(0, 15 - Math.min(15, Math.abs(position.current.z)))), running: true });
   });
-  const blink = (side: Signal) => signal === side && flashing ? "#ffbf22" : "#382d0b";
-  return <group ref={car}>
-    <mesh castShadow position={[0, 0.25, 0]}><boxGeometry args={[1.5, 0.48, 2.85]} /><meshStandardMaterial color="#2384e8" metalness={0.35} roughness={0.35} /></mesh>
-    <mesh castShadow position={[0, 0.68, -0.18]}><boxGeometry args={[1.18, 0.52, 1.32]} /><meshStandardMaterial color="#b9e9ff" metalness={0.15} roughness={0.12} /></mesh>
-    {[-0.62, 0.62].map((x) => [-0.88, 0.88].map((z) => <mesh key={`${x}-${z}`} rotation={[Math.PI / 2, 0, 0]} position={[x, 0.14, z]}><cylinderGeometry args={[0.28, 0.28, 0.18, 12]} /><meshStandardMaterial color="#111827" /></mesh>))}
-    <mesh position={[-0.61, 0.31, 1.44]}><boxGeometry args={[0.22, 0.13, 0.05]} /><meshStandardMaterial color={blink("left")} emissive={blink("left")} emissiveIntensity={2} /></mesh>
-    <mesh position={[0.61, 0.31, 1.44]}><boxGeometry args={[0.22, 0.13, 0.05]} /><meshStandardMaterial color={blink("right")} emissive={blink("right")} emissiveIntensity={2} /></mesh>
-  </group>;
+  return <group ref={car}><CarModel speed={velocity} steer={easedSteer} brake={controls.brake} signal={signal} flashing={flashing} driverView={camera === "driver"} /></group>;
 }
 
 function CameraRig() {
@@ -105,9 +104,11 @@ function CameraRig() {
     if (camera === "orbit") return;
     const car = new THREE.Vector3(...position);
     const back = new THREE.Vector3(-Math.sin(heading), 0, -Math.cos(heading));
-    const target = camera === "driver" ? car.clone().add(new THREE.Vector3(0, 1.12, 0.25).applyAxisAngle(new THREE.Vector3(0, 1, 0), heading)) : camera === "top" ? car.clone().add(new THREE.Vector3(0, 31, 0)) : car.clone().add(back.multiplyScalar(8)).add(new THREE.Vector3(0, 4.7, 0));
+    const driverSeat = new THREE.Vector3(-0.48, 1.25, -0.35).applyAxisAngle(new THREE.Vector3(0, 1, 0), heading);
+    const driverLookAhead = new THREE.Vector3(0, 1.1, 10).applyAxisAngle(new THREE.Vector3(0, 1, 0), heading);
+    const target = camera === "driver" ? car.clone().add(driverSeat) : camera === "top" ? car.clone().add(new THREE.Vector3(0, 31, 0)) : car.clone().add(back.multiplyScalar(8)).add(new THREE.Vector3(0, 4.7, 0));
     state.camera.position.lerp(target, 1 - Math.pow(0.00005, delta));
-    state.camera.lookAt(camera === "top" ? car : car.clone().add(new THREE.Vector3(Math.sin(heading) * 4, 0.6, Math.cos(heading) * 4)));
+    state.camera.lookAt(camera === "driver" ? car.clone().add(driverLookAhead) : camera === "top" ? car : car.clone().add(new THREE.Vector3(Math.sin(heading) * 4, 0.6, Math.cos(heading) * 4)));
   });
   return <OrbitControls enabled={camera === "orbit"} enablePan enableZoom maxDistance={70} />;
 }
@@ -143,5 +144,5 @@ function InputAndHud() {
 }
 
 export function Simulator() {
-  return <div style={{ position: "absolute", inset: 0 }}><Canvas shadows camera={{ position: [-8, 5, 4], fov: 58 }}><World /><WorldDetails /><Car /><CameraRig /></Canvas><InputAndHud /></div>;
+  return <div style={{ position: "absolute", inset: 0 }}><Canvas shadows camera={{ position: [-8, 5, 4], fov: 58, near: 0.05 }}><World /><WorldDetails /><Car /><CameraRig /></Canvas><InputAndHud /></div>;
 }
