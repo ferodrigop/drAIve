@@ -1,4 +1,5 @@
 "use client";
+import { WorldDetails } from "@/components/world/WorldDetails";
 
 import { OrbitControls } from "@react-three/drei";
 import { Canvas, useFrame } from "@react-three/fiber";
@@ -143,5 +144,5 @@ function InputAndHud() {
 }
 
 export function Simulator() {
-  return <div style={{ position: "absolute", inset: 0 }}><Canvas shadows camera={{ position: [-8, 5, 4], fov: 58, near: 0.05 }}><World /><Car /><CameraRig /></Canvas><InputAndHud /></div>;
+  return <div style={{ position: "absolute", inset: 0 }}><Canvas shadows camera={{ position: [-8, 5, 4], fov: 58, near: 0.05 }}><World /><WorldDetails /><Car /><CameraRig /></Canvas><InputAndHud /></div>;
 }
