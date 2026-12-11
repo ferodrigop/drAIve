@@ -117,6 +117,7 @@ function Car() {
   const easedSteer = useRef(0);
   const position = useRef(START_POSITION.clone());
   const [flashing, setFlashing] = useState(true);
+  useEffect(() => { const t = setInterval(() => setFlashing((f) => !f), 400); return () => clearInterval(t); }, []);
   const lastEvent = useRef<Record<string, number>>({});
   const set = useSim((state) => state.set);
   const pushEvent = useSim((state) => state.pushEvent);
