@@ -92,11 +92,11 @@ export function VoiceCopilot({ text, lang }: VoiceCopilotProps) {
       };
       await audio.play();
     } catch {
-      if (generation === generationRef.current) speakWithBrowser(textToSpeak, language);
+      // No fallback: if ElevenLabs is unavailable, stay silent.
     } finally {
       if (requestRef.current === controller) requestRef.current = null;
     }
-  }, [speakWithBrowser]);
+  }, []);
 
   useEffect(() => {
     if (!enabled || !text.trim()) return;
